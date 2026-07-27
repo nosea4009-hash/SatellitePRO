@@ -28,6 +28,12 @@ Uso con una paleta de colores IR distinta (ver satellitepro/colormaps.py):
 
     python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_custom
 
+Uso para graficar solo el canal IR (CH13), sin el visible (mas rapido, no
+descarga CH02):
+
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --variable IR
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --variable sandwich
+
 Ver todas las opciones:
 
     python goes_sandwich.py --help
@@ -42,6 +48,19 @@ import sys
 
 import config
 from satellitepro import colormaps, goes_data, metar_data, plotting, sandwich
+
+
+def _normalize_variable(value: str) -> str:
+    """Permite pasar --variable en cualquier combinacion de mayusculas y
+    minusculas (por ejemplo 'ir', 'IR', 'Sandwich') y lo mapea al nombre
+    canonico usado internamente (ver config.VARIABLE_CHOICES)."""
+    lookup = {choice.lower(): choice for choice in config.VARIABLE_CHOICES}
+    try:
+        return lookup[value.lower()]
+    except KeyError:
+        raise argparse.ArgumentTypeError(
+            f"Variable '{value}' no reconocida. Opciones: {config.VARIABLE_CHOICES}"
+        )
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -70,6 +89,17 @@ def parse_args(argv=None) -> argparse.Namespace:
         help="Paleta de colores para la temperatura de tope de nube (IR). "
         "Los niveles de temperatura (-20 C a -90 C, de 10 en 10) son los "
         "mismos para cualquier paleta.",
+    )
+    parser.add_argument(
+        "--variable",
+        dest="variable",
+        type=_normalize_variable,
+        default=config.DEFAULT_VARIABLE,
+        choices=config.VARIABLE_CHOICES,
+        help="Producto a graficar: 'sandwich' combina CH02 (visible) + "
+        "CH13 (IR); 'IR' grafica unicamente el canal 13 (temperatura de "
+        "tope de nube en todo el encuadre, sin descargar el visible). "
+        "No distingue mayusculas/minusculas.",
     )
     parser.add_argument(
         "--region",
@@ -172,32 +202,38 @@ def main(argv=None) -> int:
     os.makedirs(args.cache_dir, exist_ok=True)
 
     print(f"[SatellitePRO] Satelite: {args.satellite}")
+    print(f"[SatellitePRO] Variable: {args.variable}")
     print(f"[SatellitePRO] Horario objetivo (UTC): {target_time.isoformat()}")
     if region_name is not None and args.bbox is None:
         print(f"[SatellitePRO] Region: {region_name}")
     print(f"[SatellitePRO] Encuadre: lon[{lon_min}, {lon_max}]  lat[{lat_min}, {lat_max}]")
     print(f"[SatellitePRO] Paleta IR: {args.cmap_name}")
 
-    print("[SatellitePRO] Descargando banda visible (CH02)...")
-    vis_file = goes_data.download_band(
-        target_time, config.BAND_VISIBLE, cache_dir=args.cache_dir, satellite=args.satellite
-    )
-    print(f"    -> {vis_file.key}  (scan start {vis_file.scan_start.isoformat()})")
-
     print("[SatellitePRO] Descargando banda infrarroja (CH13)...")
     ir_file = goes_data.download_band(
         target_time, config.BAND_IR, cache_dir=args.cache_dir, satellite=args.satellite
     )
     print(f"    -> {ir_file.key}  (scan start {ir_file.scan_start.isoformat()})")
-
-    ds_vis = goes_data.open_band_dataset(vis_file)
     ds_ir = goes_data.open_band_dataset(ir_file)
     proj_params = goes_data.projection_params(ds_ir)
 
-    print("[SatellitePRO] Generando composicion sandwich (HSV blend CH02+CH13)...")
-    result = sandwich.build_sandwich(
-        ds_vis, ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max, cmap_name=args.cmap_name
-    )
+    if args.variable == "IR":
+        print("[SatellitePRO] Generando producto IR (solo CH13)...")
+        result = sandwich.build_ir_only(
+            ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max, cmap_name=args.cmap_name
+        )
+    else:
+        print("[SatellitePRO] Descargando banda visible (CH02)...")
+        vis_file = goes_data.download_band(
+            target_time, config.BAND_VISIBLE, cache_dir=args.cache_dir, satellite=args.satellite
+        )
+        print(f"    -> {vis_file.key}  (scan start {vis_file.scan_start.isoformat()})")
+        ds_vis = goes_data.open_band_dataset(vis_file)
+
+        print("[SatellitePRO] Generando composicion sandwich (HSV blend CH02+CH13)...")
+        result = sandwich.build_sandwich(
+            ds_vis, ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max, cmap_name=args.cmap_name
+        )
 
     metar_obs = []
     if not args.no_metar and metar_networks:
@@ -213,9 +249,10 @@ def main(argv=None) -> int:
 
     region_suffix = f"_{region_name}" if (region_name is not None and args.bbox is None) else ""
     cmap_suffix = f"_{args.cmap_name}" if args.cmap_name != config.DEFAULT_CMAP else ""
+    variable_prefix = "sandwich" if args.variable == "sandwich" else "ir"
     output_path = args.output or os.path.join(
         config.OUTPUT_DIR,
-        f"sandwich_{args.satellite}{region_suffix}{cmap_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
+        f"{variable_prefix}_{args.satellite}{region_suffix}{cmap_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
     )
 
     print("[SatellitePRO] Renderizando figura final...")
@@ -230,7 +267,7 @@ def main(argv=None) -> int:
         local_time_abbrev=config.LOCAL_TZ_ABBREV,
         metar_obs=metar_obs,
         satellite_label=config.SATELLITE_LABEL,
-        channel_label=config.CHANNEL_LABEL,
+        channel_label=config.VARIABLE_CHANNEL_LABEL[args.variable],
         watermark_text=config.WATERMARK_TEXT,
         output_path=output_path,
     )

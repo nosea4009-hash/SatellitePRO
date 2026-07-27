@@ -32,6 +32,7 @@ class SandwichResult:
     tempc_ir: np.ndarray     # (ny, nx) temperatura IR en grados C (para referencia/debug)
     proj_params: dict
     cmap_name: str = DEFAULT_CMAP_NAME  # paleta de temperatura usada para colorear el IR
+    variable: str = "sandwich"  # "sandwich" (CH02+CH13) o "IR" (solo CH13)
 
 
 def _geos_crs(proj_params: dict) -> CRS:
@@ -190,4 +191,55 @@ def build_sandwich(
         tempc_ir=ir_c,
         proj_params=proj_params,
         cmap_name=cmap_name,
+        variable="sandwich",
+    )
+
+
+def build_ir_only(
+    ds_ir: xr.Dataset,
+    proj_params: dict,
+    lon_min: float,
+    lon_max: float,
+    lat_min: float,
+    lat_max: float,
+    cmap_name: str = DEFAULT_CMAP_NAME,
+) -> SandwichResult:
+    """Genera el producto de solo temperatura de tope de nube (canal IR
+    CH13), sin combinar con el visible.
+
+    A diferencia de ``build_sandwich``, aca la paleta se aplica a **toda**
+    la imagen (no solo a las nubes frias): es el clasico "realce IR" de
+    temperatura de brillo, util para ver de noche o cuando no se necesita el
+    contexto de textura del visible.
+
+    No requiere descargar el canal visible (CH02), por lo que es mas rapido
+    y liviano que ``build_sandwich``.
+    """
+    x_min, x_max, y_min, y_max = bbox_to_geos_rad(lon_min, lon_max, lat_min, lat_max, proj_params)
+
+    ir_crop = ds_ir.sel(x=slice(x_min, x_max), y=slice(y_max, y_min))
+    ir_k = ir_crop["CMI"].values.astype(np.float32)
+
+    lon2d, lat2d = geos_grid_to_lonlat(ir_crop.x.values, ir_crop.y.values, proj_params)
+
+    invalid = ~np.isfinite(lon2d) | ~np.isfinite(lat2d)
+    if invalid.any():
+        lon2d = np.where(invalid, lon_min - 10.0, lon2d)
+        lat2d = np.where(invalid, lat_min - 10.0, lat2d)
+
+    ir_c = ir_k - 273.15
+    cmap, vmin, vmax, _ticks = build_ir_colormap(cmap_name=cmap_name)
+    norm = np.clip((ir_c - vmin) / (vmax - vmin), 0.0, 1.0)
+    rgb_final = np.clip(cmap(norm)[..., :3], 0.0, 1.0)
+
+    return SandwichResult(
+        rgb=rgb_final,
+        lon=lon2d,
+        lat=lat2d,
+        x=ir_crop.x.values,
+        y=ir_crop.y.values,
+        tempc_ir=ir_c,
+        proj_params=proj_params,
+        cmap_name=cmap_name,
+        variable="IR",
     )
