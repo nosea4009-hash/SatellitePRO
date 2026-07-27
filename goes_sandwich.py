@@ -19,6 +19,11 @@ Uso especificando un encuadre geografico distinto (lon_min lon_max lat_min lat_m
 
     python goes_sandwich.py --datetime 2026-07-27T16:00 --bbox -70 -55 -45 -25
 
+Uso con una region predefinida (ver config.REGIONS: "nea", "sur_brasil", etc.):
+
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --region nea
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --region sur_brasil
+
 Ver todas las opciones:
 
     python goes_sandwich.py --help
@@ -54,18 +59,31 @@ def parse_args(argv=None) -> argparse.Namespace:
         help="Satelite GOES a usar.",
     )
     parser.add_argument(
+        "--region",
+        choices=sorted(config.REGIONS.keys()),
+        default=None,
+        help="Region predefinida a graficar (ver config.REGIONS). Si se "
+        "especifica junto con --bbox, este ultimo tiene prioridad. "
+        "Ademas selecciona automaticamente redes ASOS/METAR sugeridas para "
+        "esa region (salvo que se pase --metar-networks explicitamente).",
+    )
+    parser.add_argument(
         "--bbox",
         nargs=4,
         type=float,
         metavar=("LON_MIN", "LON_MAX", "LAT_MIN", "LAT_MAX"),
-        default=[config.DEFAULT_LON_MIN, config.DEFAULT_LON_MAX, config.DEFAULT_LAT_MIN, config.DEFAULT_LAT_MAX],
-        help="Encuadre geografico en grados decimales.",
+        default=None,
+        help="Encuadre geografico en grados decimales. Tiene prioridad "
+        "sobre --region. Si no se especifica ni --bbox ni --region, se usa "
+        "el encuadre por defecto (Argentina + paises limitrofes).",
     )
     parser.add_argument(
         "--metar-networks",
         nargs="*",
-        default=config.DEFAULT_METAR_NETWORKS,
-        help="Redes ASOS/METAR de IEM a superponer (vacio para omitir estaciones).",
+        default=None,
+        help="Redes ASOS/METAR de IEM a superponer (vacio para omitir "
+        "estaciones). Por defecto se eligen segun --region, o el listado "
+        "general si no se especifico ninguna region.",
     )
     parser.add_argument(
         "--no-metar",
@@ -98,16 +116,52 @@ def resolve_target_time(target_datetime: str | None) -> dt.datetime:
     return parsed.astimezone(dt.timezone.utc)
 
 
+def resolve_bbox_and_networks(args: argparse.Namespace):
+    """Resuelve el encuadre geografico y las redes ASOS/METAR a usar, dando
+    prioridad a lo especificado explicitamente por linea de comandos:
+
+        1. --bbox (si se especifico) siempre gana.
+        2. --region (si se especifico) define el bbox y sugiere redes METAR.
+        3. Si no se especifico ninguno, se usa el encuadre por defecto.
+
+    Devuelve (lon_min, lon_max, lat_min, lat_max, metar_networks, region_name).
+    """
+    region_name = args.region
+
+    if args.bbox is not None:
+        lon_min, lon_max, lat_min, lat_max = args.bbox
+    elif region_name is not None:
+        lon_min, lon_max, lat_min, lat_max = config.REGIONS[region_name]
+    else:
+        lon_min, lon_max, lat_min, lat_max = (
+            config.DEFAULT_LON_MIN,
+            config.DEFAULT_LON_MAX,
+            config.DEFAULT_LAT_MIN,
+            config.DEFAULT_LAT_MAX,
+        )
+
+    if args.metar_networks is not None:
+        metar_networks = args.metar_networks
+    elif region_name is not None:
+        metar_networks = config.REGION_METAR_NETWORKS.get(region_name, config.DEFAULT_METAR_NETWORKS)
+    else:
+        metar_networks = config.DEFAULT_METAR_NETWORKS
+
+    return lon_min, lon_max, lat_min, lat_max, metar_networks, region_name
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
     target_time = resolve_target_time(args.target_datetime)
-    lon_min, lon_max, lat_min, lat_max = args.bbox
+    lon_min, lon_max, lat_min, lat_max, metar_networks, region_name = resolve_bbox_and_networks(args)
 
     os.makedirs(config.OUTPUT_DIR, exist_ok=True)
     os.makedirs(args.cache_dir, exist_ok=True)
 
     print(f"[SatellitePRO] Satelite: {args.satellite}")
     print(f"[SatellitePRO] Horario objetivo (UTC): {target_time.isoformat()}")
+    if region_name is not None and args.bbox is None:
+        print(f"[SatellitePRO] Region: {region_name}")
     print(f"[SatellitePRO] Encuadre: lon[{lon_min}, {lon_max}]  lat[{lat_min}, {lat_max}]")
 
     print("[SatellitePRO] Descargando banda visible (CH02)...")
@@ -132,20 +186,21 @@ def main(argv=None) -> int:
     )
 
     metar_obs = []
-    if not args.no_metar and args.metar_networks:
-        print(f"[SatellitePRO] Descargando observaciones ASOS/METAR ({', '.join(args.metar_networks)})...")
+    if not args.no_metar and metar_networks:
+        print(f"[SatellitePRO] Descargando observaciones ASOS/METAR ({', '.join(metar_networks)})...")
         try:
             all_obs = metar_data.fetch_metar_observations(
-                ir_file.scan_start, networks=args.metar_networks
+                ir_file.scan_start, networks=metar_networks
             )
             metar_obs = metar_data.filter_bbox(all_obs, lon_min, lon_max, lat_min, lat_max)
             print(f"    -> {len(metar_obs)} estaciones dentro del encuadre")
         except Exception as exc:  # pragma: no cover - resiliencia en runtime
             print(f"    !! No se pudieron obtener datos ASOS/METAR: {exc}")
 
+    region_suffix = f"_{region_name}" if (region_name is not None and args.bbox is None) else ""
     output_path = args.output or os.path.join(
         config.OUTPUT_DIR,
-        f"sandwich_{args.satellite}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
+        f"sandwich_{args.satellite}{region_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
     )
 
     print("[SatellitePRO] Renderizando figura final...")
