@@ -1,0 +1,22 @@
+# Dependencias de Python para geocolor_sandwich.py
+#
+# IMPORTANTE: cartopy requiere las librerias de sistema GEOS y PROJ.
+# Se recomienda usar Conda/Miniconda con environment.yml en lugar de pip,
+# ya que instala esas dependencias binarias automaticamente. Ver README.md.
+#
+# Si preferis pip de todas formas (con GEOS/PROJ ya instalados en tu SO):
+
+numpy
+pandas
+xarray
+netCDF4
+h5py
+s3fs
+matplotlib
+cartopy
+metpy
+shapely
+pyproj
+requests
+Pillow
+goes2go

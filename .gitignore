@@ -1,0 +1,30 @@
+# Datos crudos de GOES descargados (netCDF, pesados, no versionar)
+goes_data/
+*.nc
+
+# Imagenes generadas por el script
+output/
+*.png
+!docs/**/*.png
+
+# Entornos virtuales / Conda
+.venv/
+venv/
+env/
+testenv/
+
+# Cache de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Cache de goes2go
+.config/goes2go/
+
+# VSCode
+.vscode/
+!.vscode/settings.json.example
+
+# Sistemas operativos
+.DS_Store
+Thumbs.db
