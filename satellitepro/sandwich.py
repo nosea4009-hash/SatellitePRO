@@ -19,7 +19,7 @@ import xarray as xr
 from matplotlib.colors import rgb_to_hsv, hsv_to_rgb
 from pyproj import CRS, Transformer
 
-from .colormaps import build_ir_colormap, TEMP_WARM_C, TEMP_COLD_C
+from .colormaps import build_ir_colormap, TEMP_WARM_C, TEMP_COLD_C, DEFAULT_CMAP_NAME
 
 
 @dataclass
@@ -31,6 +31,7 @@ class SandwichResult:
     y: np.ndarray            # coordenadas geoestacionarias y (rad)
     tempc_ir: np.ndarray     # (ny, nx) temperatura IR en grados C (para referencia/debug)
     proj_params: dict
+    cmap_name: str = DEFAULT_CMAP_NAME  # paleta de temperatura usada para colorear el IR
 
 
 def _geos_crs(proj_params: dict) -> CRS:
@@ -118,11 +119,14 @@ def build_sandwich(
     ir_temp_warm_c: float = TEMP_WARM_C,
     ir_temp_cold_c: float = TEMP_COLD_C,
     vis_gamma: float = 0.85,
+    cmap_name: str = DEFAULT_CMAP_NAME,
 ) -> SandwichResult:
     """Genera la imagen sandwich recortada al bbox solicitado.
 
     - ``ds_vis``: dataset abierto de CH02 (variable ``CMI``, reflectancia).
     - ``ds_ir``:  dataset abierto de CH13 (variable ``CMI``, Kelvin).
+    - ``cmap_name``: paleta de temperatura de tope de nube a usar para
+      colorear el IR (ver ``satellitepro.colormaps.CMAP_LUTS``).
     - El recorte se hace en el espacio nativo geoestacionario (x/y en
       radianes) para evitar reproyecciones costosas de la grilla completa.
     """
@@ -158,7 +162,7 @@ def build_sandwich(
 
     # --- Capa de color (Hue/Sat) desde el IR ---
     ir_c = ir_k - 273.15
-    cmap, vmin, vmax, _ticks = build_ir_colormap()
+    cmap, vmin, vmax, _ticks = build_ir_colormap(cmap_name=cmap_name)
     norm = np.clip((ir_c - vmin) / (vmax - vmin), 0.0, 1.0)
     ir_rgb = cmap(norm)[..., :3]
 
@@ -185,4 +189,5 @@ def build_sandwich(
         y=ir_crop.y.values,
         tempc_ir=ir_c,
         proj_params=proj_params,
+        cmap_name=cmap_name,
     )

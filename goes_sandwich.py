@@ -24,6 +24,10 @@ Uso con una region predefinida (ver config.REGIONS: "nea", "sur_brasil", etc.):
     python goes_sandwich.py --datetime 2026-07-27T16:00 --region nea
     python goes_sandwich.py --datetime 2026-07-27T16:00 --region sur_brasil
 
+Uso con una paleta de colores IR distinta (ver satellitepro/colormaps.py):
+
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_custom
+
 Ver todas las opciones:
 
     python goes_sandwich.py --help
@@ -37,7 +41,7 @@ import os
 import sys
 
 import config
-from satellitepro import goes_data, metar_data, plotting, sandwich
+from satellitepro import colormaps, goes_data, metar_data, plotting, sandwich
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -57,6 +61,15 @@ def parse_args(argv=None) -> argparse.Namespace:
         default=config.SATELLITE,
         choices=["goes16", "goes17", "goes18", "goes19"],
         help="Satelite GOES a usar.",
+    )
+    parser.add_argument(
+        "--cmap",
+        dest="cmap_name",
+        default=config.DEFAULT_CMAP,
+        choices=sorted(colormaps.CMAP_LUTS.keys()),
+        help="Paleta de colores para la temperatura de tope de nube (IR). "
+        "Los niveles de temperatura (-20 C a -90 C, de 10 en 10) son los "
+        "mismos para cualquier paleta.",
     )
     parser.add_argument(
         "--region",
@@ -163,6 +176,7 @@ def main(argv=None) -> int:
     if region_name is not None and args.bbox is None:
         print(f"[SatellitePRO] Region: {region_name}")
     print(f"[SatellitePRO] Encuadre: lon[{lon_min}, {lon_max}]  lat[{lat_min}, {lat_max}]")
+    print(f"[SatellitePRO] Paleta IR: {args.cmap_name}")
 
     print("[SatellitePRO] Descargando banda visible (CH02)...")
     vis_file = goes_data.download_band(
@@ -182,7 +196,7 @@ def main(argv=None) -> int:
 
     print("[SatellitePRO] Generando composicion sandwich (HSV blend CH02+CH13)...")
     result = sandwich.build_sandwich(
-        ds_vis, ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max
+        ds_vis, ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max, cmap_name=args.cmap_name
     )
 
     metar_obs = []
@@ -198,9 +212,10 @@ def main(argv=None) -> int:
             print(f"    !! No se pudieron obtener datos ASOS/METAR: {exc}")
 
     region_suffix = f"_{region_name}" if (region_name is not None and args.bbox is None) else ""
+    cmap_suffix = f"_{args.cmap_name}" if args.cmap_name != config.DEFAULT_CMAP else ""
     output_path = args.output or os.path.join(
         config.OUTPUT_DIR,
-        f"sandwich_{args.satellite}{region_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
+        f"sandwich_{args.satellite}{region_suffix}{cmap_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
     )
 
     print("[SatellitePRO] Renderizando figura final...")

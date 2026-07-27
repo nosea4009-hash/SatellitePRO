@@ -116,6 +116,14 @@ Cada region predefinida ademas selecciona automaticamente redes ASOS/METAR
 sugeridas (por ejemplo, `sur_brasil` agrega la red `BR__ASOS`). Si se pasa
 `--bbox` explicitamente, este tiene prioridad sobre `--region`.
 
+Elegir una **paleta de colores** distinta para la temperatura de tope de
+nube (IR) con `--cmap` (ver seccion [Paletas de color](#paletas-de-color-ch13--ir)):
+
+```bash
+python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_default
+python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_custom
+```
+
 Elegir otro satelite GOES (por defecto usa el GOES-East operativo, GOES-19):
 
 ```bash
@@ -159,14 +167,28 @@ Para agregar una region propia, solo hay que sumar una entrada a `REGIONS`
 (y opcionalmente a `REGION_METAR_NETWORKS`) con el formato
 `"nombre": (lon_min, lon_max, lat_min, lat_max)`.
 
-## Colormap de temperatura de tope de nube (CH13)
+## Paletas de color (CH13 / IR)
 
-La paleta de colores (definida en `satellitepro/colormaps.py`) usa la tabla
-de colores (LUT) provista, anclada a un rango de **-20 °C a -90 °C**, con
-ticks automaticos de 10 en 10 grados en la colorbar (``Temperatura de topes
-de nube (°C)``). Por encima de -20 °C (nubes tibias o superficie) no se
-aplica color: se muestra el canal visible en escala de grises puro, igual
-que en el estilo de referencia.
+El script soporta multiples paletas de colores para la temperatura de tope
+de nube, seleccionables con `--cmap <nombre>`. Todas comparten los mismos
+**niveles de temperatura** (rango de **-20 °C a -90 °C**, con ticks
+automaticos de 10 en 10 grados en la colorbar "Temperatura de topes de nube
+(°C)"); lo que cambia entre paletas es unicamente el color asignado a cada
+nivel. Por encima de -20 °C (nubes tibias o superficie) no se aplica color
+en ninguna paleta: se muestra el canal visible en escala de grises puro,
+igual que en el estilo de referencia.
+
+Paletas disponibles (definidas en `satellitepro/colormaps.py` -> `CMAP_LUTS`):
+
+| Nombre        | Descripcion                                                              |
+|---------------|---------------------------------------------------------------------------|
+| `IR_default`  | Paleta original: grises -> cian/azul -> verde/amarillo -> rojo -> magenta/violeta oscuro. |
+| `IR_custom`   | Paleta alternativa: grises -> rosa palido -> naranjas/rojos -> amarillo/verde -> turquesas/celestes -> violeta -> rosa palido. |
+
+Para agregar una paleta propia, alcanza con sumar una entrada al diccionario
+`CMAP_LUTS` en `satellitepro/colormaps.py` con el mismo formato de LUT
+(17 pares `[byte, [r, g, b, a]]`); aparecera automaticamente como opcion de
+`--cmap`.
 
 ## Fuentes de datos
 

@@ -204,8 +204,8 @@ def plot_sandwich(
     )
     fig.add_artist(frame)
 
-    # --- Colorbar de temperatura IR ---
-    cmap, vmin, vmax, ticks = build_ir_colormap()
+    # --- Colorbar de temperatura IR (misma paleta usada en la composicion) ---
+    cmap, vmin, vmax, ticks = build_ir_colormap(cmap_name=sandwich.cmap_name)
     norm = Normalize(vmin=vmin, vmax=vmax)
     cax = fig.add_axes([0.885, 0.08, 0.028, 0.80])
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
