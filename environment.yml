@@ -1,0 +1,21 @@
+name: satellite-pro
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - xarray
+  - netcdf4
+  - h5py
+  - s3fs
+  - matplotlib
+  - cartopy
+  - metpy
+  - shapely
+  - pyproj
+  - requests
+  - pillow
+  - pip
+  - pip:
+      - goes2go
