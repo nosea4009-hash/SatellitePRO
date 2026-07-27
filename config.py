@@ -12,6 +12,11 @@ SATELLITE = "goes19"
 BAND_VISIBLE = 2
 BAND_IR = 13
 
+# Paleta de temperatura de tope de nube (CH13/IR) usada por defecto.
+# Ver satellitepro/colormaps.py -> CMAP_LUTS para las paletas disponibles
+# ("IR_default", "IR_custom"), seleccionables con --cmap.
+DEFAULT_CMAP = "IR_default"
+
 # Bbox por defecto: Argentina + paises limitrofes (igual encuadre que la
 # imagen de referencia, adaptado a Sudamerica).
 DEFAULT_LON_MIN = -76.0
