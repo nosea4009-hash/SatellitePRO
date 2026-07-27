@@ -1,1 +1,153 @@
 # SatellitePRO
+
+Script en Python para generar un producto satelital tipo **GeoColor "sandwich"**
+de GOES-East: combina el canal visible **CH02** (escala de grises, textura de
+alta resolucion) con el canal infrarrojo **CH13** (coloreado por temperatura
+de tope de nube), y superpone observaciones **ASOS/METAR** en tiempo real.
+
+El estilo visual (recuadro blanco fino, colorbar de temperatura con ticks de
+10 en 10 grados, titulo "GOES-East CH02 + CH13" / "ASOS YYYY-MM-DD HH:MM ART"
+y marca de agua "Maxi Ciccolella" en Arial negrita con contorno blanco) esta
+pensado para reproducir el formato de referencia entregado.
+
+## Como funciona
+
+1. **Descarga de datos GOES-R (AWS S3, publico y sin credenciales):**
+   se buscan y descargan los archivos `ABI-L2-CMIPF` (Full Disk) de las
+   bandas 2 (visible) y 13 (IR) mas cercanos al horario solicitado, desde el
+   bucket publico del satelite GOES-East operativo (**GOES-19** desde el 7 de
+   abril de 2025; antes de esa fecha operaba GOES-16).
+2. **Composicion "sandwich":** el canal IR se recorta al encuadre pedido, se
+   convierte a grados Celsius y se colorea con la paleta de temperatura de
+   tope de nube provista. El canal visible se recorta e interpola sobre la
+   misma grilla, y ambos se fusionan en el espacio **HSV** (Hue/Saturacion
+   del IR coloreado + Value/brillo del visible), la tecnica estandar de
+   "Sandwich RGB" usada por EUMETSAT/CIRA/RAMMB. Donde la nube no es lo
+   bastante fria, se deja el visible puro en escala de grises.
+3. **Observaciones ASOS/METAR:** se consultan en el [Iowa Environmental
+   Mesonet (IEM)](https://mesonet.agron.iastate.edu/) para el horario del
+   escaneo satelital, y se grafican con temperatura (rojo), punto de rocio
+   (verde) y barba de viento, estilo estacion meteorologica clasica.
+4. **Render final:** figura con Cartopy + Matplotlib, tipografia Arial (o el
+   sustituto metricamente compatible mas cercano disponible en el sistema).
+
+## Estructura del proyecto
+
+```
+SatellitePRO/
+├── goes_sandwich.py          # Script principal (ejecutable)
+├── config.py                 # Configuracion / valores por defecto
+├── requirements.txt          # Dependencias (pip)
+├── environment.yml           # Entorno Miniconda/Anaconda
+├── satellitepro/
+│   ├── __init__.py
+│   ├── goes_data.py          # Descarga GOES-R desde AWS S3
+│   ├── colormaps.py          # Colormap de temperatura de tope de nube (CH13)
+│   ├── sandwich.py           # Recorte geografico + blend HSV sandwich
+│   ├── metar_data.py         # Descarga de observaciones ASOS/METAR (IEM)
+│   └── plotting.py           # Figura final (mapa, colorbar, titulo, watermark)
+├── cache/                     # NetCDF descargados (no se versiona el contenido)
+└── output/                    # PNG generados (no se versiona el contenido)
+```
+
+## Instalacion (VSCode + Miniconda3)
+
+1. Instala [Miniconda3](https://docs.conda.io/en/latest/miniconda.html) si
+   todavia no lo tenes.
+2. Abri esta carpeta (`SatellitePRO/`) en VSCode.
+3. Abri una terminal (``Terminal > New Terminal``) y crea el entorno:
+
+   ```bash
+   conda env create -f environment.yml
+   conda activate satellitepro
+   ```
+
+   Si prefieres usar solo `pip` dentro de un entorno ya creado:
+
+   ```bash
+   conda create -n satellitepro python=3.11
+   conda activate satellitepro
+   pip install -r requirements.txt
+   ```
+
+4. En VSCode, selecciona el interprete `satellitepro` (``Ctrl+Shift+P`` ->
+   *Python: Select Interpreter*).
+
+> **Nota sobre la tipografia:** el script pide la fuente **Arial**. En
+> Windows/macOS, Arial suele estar instalada de forma nativa y se usara
+> automaticamente. En Linux, Arial no se distribuye libremente; el script
+> detecta esto y usa **Liberation Sans** (sustituto metricamente idéntico a
+> Arial, de codigo abierto) de forma automatica y transparente.
+
+## Uso
+
+Generar el producto para el horario UTC mas reciente disponible, con el
+encuadre por defecto (Argentina y paises limitrofes):
+
+```bash
+python goes_sandwich.py
+```
+
+Generar el producto para una fecha/hora UTC especifica:
+
+```bash
+python goes_sandwich.py --datetime 2026-07-27T16:00
+```
+
+Cambiar el encuadre geografico (`lon_min lon_max lat_min lat_max`):
+
+```bash
+python goes_sandwich.py --datetime 2026-07-27T16:00 --bbox -70 -55 -45 -25
+```
+
+Elegir otro satelite GOES (por defecto usa el GOES-East operativo, GOES-19):
+
+```bash
+python goes_sandwich.py --satellite goes19
+```
+
+Elegir redes ASOS/METAR distintas, o desactivar las observaciones:
+
+```bash
+python goes_sandwich.py --metar-networks AR__ASOS BR__ASOS UY__ASOS
+python goes_sandwich.py --no-metar
+```
+
+Ver todas las opciones:
+
+```bash
+python goes_sandwich.py --help
+```
+
+La imagen final se guarda en `output/` (o en la ruta indicada con
+`--output`).
+
+## Configuracion (`config.py`)
+
+Ahi se pueden ajustar los valores por defecto: satelite, bandas, encuadre
+geografico, redes ASOS/METAR, zona horaria del subtitulo, texto de la marca
+de agua y etiquetas del titulo.
+
+## Colormap de temperatura de tope de nube (CH13)
+
+La paleta de colores (definida en `satellitepro/colormaps.py`) usa la tabla
+de colores (LUT) provista, anclada a un rango de **-20 °C a -90 °C**, con
+ticks automaticos de 10 en 10 grados en la colorbar (``Temperatura de topes
+de nube (°C)``). Por encima de -20 °C (nubes tibias o superficie) no se
+aplica color: se muestra el canal visible en escala de grises puro, igual
+que en el estilo de referencia.
+
+## Fuentes de datos
+
+- **GOES-R ABI (CH02 / CH13):** [NOAA GOES on AWS](https://registry.opendata.aws/noaa-goes/)
+  (bucket publico `noaa-goes19`, producto `ABI-L2-CMIPF`).
+- **ASOS/METAR:** [Iowa Environmental Mesonet (IEM)](https://mesonet.agron.iastate.edu/request/download.phtml).
+
+## Limitaciones conocidas
+
+- El servicio de descarga METAR del IEM aplica un limite de ~1 request por
+  segundo por IP; el script ya espacia las consultas por red, pero si se
+  piden muchas redes a la vez el proceso puede tardar unos segundos mas.
+- Los datos de GOES en AWS tienen normalmente unos pocos minutos de latencia
+  respecto al tiempo real; si se pide un horario demasiado reciente puede
+  que el archivo aun no este disponible.
