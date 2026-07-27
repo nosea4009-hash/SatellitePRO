@@ -17,6 +17,19 @@ BAND_IR = 13
 # ("IR_default", "IR_custom"), seleccionables con --cmap.
 DEFAULT_CMAP = "IR_default"
 
+# Variable/producto a graficar, seleccionable con --variable:
+#   "sandwich" -> blend CH02 (visible) + CH13 (IR), el producto original.
+#   "IR"       -> solo CH13, realce de temperatura de tope de nube en todo
+#                 el encuadre (no descarga el canal visible).
+VARIABLE_CHOICES = ["sandwich", "IR"]
+DEFAULT_VARIABLE = "sandwich"
+
+# Etiqueta de canal usada en el titulo, por variable.
+VARIABLE_CHANNEL_LABEL = {
+    "sandwich": "CH02 + CH13",
+    "IR": "CH13",
+}
+
 # Bbox por defecto: Argentina + paises limitrofes (igual encuadre que la
 # imagen de referencia, adaptado a Sudamerica).
 DEFAULT_LON_MIN = -76.0
@@ -67,4 +80,6 @@ WATERMARK_TEXT = "Maxi Ciccolella"
 
 # Etiquetas del titulo.
 SATELLITE_LABEL = "GOES-East"
-CHANNEL_LABEL = "CH02 + CH13"
+# Alias retrocompatible: etiqueta de canal para el producto por defecto
+# ("sandwich"). Para el resto de las variables ver VARIABLE_CHANNEL_LABEL.
+CHANNEL_LABEL = VARIABLE_CHANNEL_LABEL[DEFAULT_VARIABLE]

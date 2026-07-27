@@ -13,17 +13,22 @@ pensado para reproducir el formato de referencia entregado.
 ## Como funciona
 
 1. **Descarga de datos GOES-R (AWS S3, publico y sin credenciales):**
-   se buscan y descargan los archivos `ABI-L2-CMIPF` (Full Disk) de las
-   bandas 2 (visible) y 13 (IR) mas cercanos al horario solicitado, desde el
-   bucket publico del satelite GOES-East operativo (**GOES-19** desde el 7 de
-   abril de 2025; antes de esa fecha operaba GOES-16).
-2. **Composicion "sandwich":** el canal IR se recorta al encuadre pedido, se
-   convierte a grados Celsius y se colorea con la paleta de temperatura de
-   tope de nube provista. El canal visible se recorta e interpola sobre la
-   misma grilla, y ambos se fusionan en el espacio **HSV** (Hue/Saturacion
-   del IR coloreado + Value/brillo del visible), la tecnica estandar de
-   "Sandwich RGB" usada por EUMETSAT/CIRA/RAMMB. Donde la nube no es lo
-   bastante fria, se deja el visible puro en escala de grises.
+   se busca y descarga el archivo `ABI-L2-CMIPF` (Full Disk) de la banda 13
+   (IR) mas cercano al horario solicitado, desde el bucket publico del
+   satelite GOES-East operativo (**GOES-19** desde el 7 de abril de 2025;
+   antes de esa fecha operaba GOES-16). Si la variable elegida es
+   `sandwich` (la default), tambien se descarga la banda 2 (visible).
+2. **Composicion del producto**, segun `--variable`:
+   - `sandwich` (default): el canal IR se recorta al encuadre pedido, se
+     convierte a grados Celsius y se colorea con la paleta de temperatura de
+     tope de nube elegida. El canal visible se recorta e interpola sobre la
+     misma grilla, y ambos se fusionan en el espacio **HSV**
+     (Hue/Saturacion del IR coloreado + Value/brillo del visible), la
+     tecnica estandar de "Sandwich RGB" usada por EUMETSAT/CIRA/RAMMB. Donde
+     la nube no es lo bastante fria, se deja el visible puro en escala de
+     grises.
+   - `IR`: se colorea unicamente el canal 13 con la paleta elegida, aplicada
+     a todo el encuadre (realce IR clasico), sin necesidad del visible.
 3. **Observaciones ASOS/METAR:** se consultan en el [Iowa Environmental
    Mesonet (IEM)](https://mesonet.agron.iastate.edu/) para el horario del
    escaneo satelital, y se grafican con temperatura (rojo), punto de rocio
@@ -124,6 +129,23 @@ python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_default
 python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_custom
 ```
 
+Graficar **solo el canal IR** (CH13), sin combinarlo con el visible, con
+`--variable` (no distingue mayusculas/minusculas):
+
+```bash
+python goes_sandwich.py --datetime 2026-07-27T16:00 --variable IR
+python goes_sandwich.py --datetime 2026-07-27T16:00 --variable sandwich   # default
+```
+
+En modo `--variable IR` no se descarga el canal visible (CH02): es mas
+rapido y liviano, y la paleta de temperatura se aplica a **todo** el
+encuadre (no solo a las nubes frias), como el clasico realce IR. Combina
+con `--region` y `--cmap` igual que el modo `sandwich`:
+
+```bash
+python goes_sandwich.py --region sur_brasil --variable IR --cmap IR_custom
+```
+
 Elegir otro satelite GOES (por defecto usa el GOES-East operativo, GOES-19):
 
 ```bash
@@ -166,6 +188,16 @@ para usar con `--region <nombre>`:
 Para agregar una region propia, solo hay que sumar una entrada a `REGIONS`
 (y opcionalmente a `REGION_METAR_NETWORKS`) con el formato
 `"nombre": (lon_min, lon_max, lat_min, lat_max)`.
+
+## Variable / producto (`--variable`)
+
+El diccionario `VARIABLE_CHOICES` en `config.py` define los productos
+disponibles:
+
+| Nombre      | Descripcion                                                                      |
+|-------------|-----------------------------------------------------------------------------------|
+| `sandwich`  | (default) Blend CH02 (visible) + CH13 (IR), el producto original.                |
+| `IR`        | Solo CH13: realce de temperatura de tope de nube en todo el encuadre, sin descargar el visible (mas rapido). |
 
 ## Paletas de color (CH13 / IR)
 
