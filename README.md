@@ -100,6 +100,22 @@ Cambiar el encuadre geografico (`lon_min lon_max lat_min lat_max`):
 python goes_sandwich.py --datetime 2026-07-27T16:00 --bbox -70 -55 -45 -25
 ```
 
+Usar una **region predefinida** en lugar de escribir coordenadas a mano
+(ver `config.REGIONS`):
+
+```bash
+# NEA: Nordeste Argentino (Misiones, Corrientes, Formosa, Chaco)
+python goes_sandwich.py --datetime 2026-07-27T16:00 --region nea
+
+# Sur de Brasil (Rio Grande do Sul, Santa Catarina, Parana) + porcion
+# limitrofe del NEA argentino
+python goes_sandwich.py --datetime 2026-07-27T16:00 --region sur_brasil
+```
+
+Cada region predefinida ademas selecciona automaticamente redes ASOS/METAR
+sugeridas (por ejemplo, `sur_brasil` agrega la red `BR__ASOS`). Si se pasa
+`--bbox` explicitamente, este tiene prioridad sobre `--region`.
+
 Elegir otro satelite GOES (por defecto usa el GOES-East operativo, GOES-19):
 
 ```bash
@@ -127,6 +143,21 @@ La imagen final se guarda en `output/` (o en la ruta indicada con
 Ahi se pueden ajustar los valores por defecto: satelite, bandas, encuadre
 geografico, redes ASOS/METAR, zona horaria del subtitulo, texto de la marca
 de agua y etiquetas del titulo.
+
+### Regiones predefinidas
+
+El diccionario `REGIONS` en `config.py` define encuadres geograficos listos
+para usar con `--region <nombre>`:
+
+| Nombre        | Cobertura                                                        |
+|---------------|-------------------------------------------------------------------|
+| `default`     | Argentina + paises limitrofes (mismo encuadre que sin `--region`) |
+| `nea`         | Nordeste Argentino: Misiones, Corrientes, Formosa, Chaco           |
+| `sur_brasil`  | Sur de Brasil (Rio Grande do Sul, Santa Catarina, Parana) + porcion limitrofe del NEA argentino |
+
+Para agregar una region propia, solo hay que sumar una entrada a `REGIONS`
+(y opcionalmente a `REGION_METAR_NETWORKS`) con el formato
+`"nombre": (lon_min, lon_max, lat_min, lat_max)`.
 
 ## Colormap de temperatura de tope de nube (CH13)
 

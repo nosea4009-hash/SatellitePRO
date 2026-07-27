@@ -19,8 +19,35 @@ DEFAULT_LON_MAX = -52.0
 DEFAULT_LAT_MIN = -56.0
 DEFAULT_LAT_MAX = -20.0
 
+# ---------------------------------------------------------------------------
+# Regiones predefinidas: encuadres geograficos listos para usar con
+# `--region <nombre>` en lugar de tener que pasar `--bbox` a mano.
+# Formato: nombre -> (lon_min, lon_max, lat_min, lat_max)
+# ---------------------------------------------------------------------------
+REGIONS = {
+    # Encuadre por defecto (Argentina + paises limitrofes), disponible
+    # tambien por nombre para poder combinarlo con otras regiones.
+    "default": (DEFAULT_LON_MIN, DEFAULT_LON_MAX, DEFAULT_LAT_MIN, DEFAULT_LAT_MAX),
+    # NEA: Nordeste Argentino (Misiones, Corrientes, Formosa, Chaco y norte
+    # de Santa Fe / Santiago del Estero).
+    "nea": (-64.0, -53.0, -31.0, -21.0),
+    # Sur de Brasil (Rio Grande do Sul, Santa Catarina, Parana) extendido
+    # hasta abarcar la porcion del NEA argentino (Misiones/Corrientes) con
+    # la que hace frontera.
+    "sur_brasil": (-58.0, -46.0, -34.0, -21.0),
+}
+
 # Redes ASOS/METAR de IEM a superponer por defecto.
 DEFAULT_METAR_NETWORKS = ["AR__ASOS", "UY__ASOS", "PY__ASOS", "CL__ASOS", "BO__ASOS"]
+
+# Redes ASOS/METAR sugeridas por region (se usan cuando no se especifica
+# `--metar-networks` explicitamente junto con `--region`). Se agrega BR__ASOS
+# en las regiones que incluyen territorio brasilero.
+REGION_METAR_NETWORKS = {
+    "default": DEFAULT_METAR_NETWORKS,
+    "nea": ["AR__ASOS", "PY__ASOS", "BR__ASOS"],
+    "sur_brasil": ["BR__ASOS", "AR__ASOS", "PY__ASOS", "UY__ASOS"],
+}
 
 # Zona horaria local usada en el subtitulo "ASOS YYYY-MM-DD HH:MM ART".
 LOCAL_TZ_NAME = "America/Argentina/Buenos_Aires"
