@@ -55,6 +55,9 @@ REGIONS = {
     # hasta abarcar la porcion del NEA argentino (Misiones/Corrientes) con
     # la que hace frontera.
     "sur_brasil": (-58.0, -46.0, -34.0, -21.0),
+    # Litoral: Entre Rios, Santa Fe, norte de Buenos Aires, oeste de Uruguay
+    # y extremo este de Cordoba.
+    "litoral": (-64.0, -55.5, -35.0, -27.5),
 }
 
 # Redes ASOS/METAR de IEM a superponer por defecto.
@@ -67,6 +70,7 @@ REGION_METAR_NETWORKS = {
     "default": DEFAULT_METAR_NETWORKS,
     "nea": ["AR__ASOS", "PY__ASOS", "BR__ASOS"],
     "sur_brasil": ["BR__ASOS", "AR__ASOS", "PY__ASOS", "UY__ASOS"],
+    "litoral": ["AR__ASOS", "UY__ASOS"],
 }
 
 # Zona horaria local usada en el subtitulo "ASOS YYYY-MM-DD HH:MM ART".
@@ -76,6 +80,11 @@ LOCAL_TZ_ABBREV = "ART"
 # Directorios de trabajo.
 CACHE_DIR = "cache"
 OUTPUT_DIR = "output"
+
+# GeoJSON con los limites provinciales de Argentina (fuente: simplemaps.com),
+# usado para dibujar las fronteras interprovinciales sobre el mapa (ver
+# satellitepro/provinces.py). Ruta relativa al paquete satellitepro/.
+PROVINCES_GEOJSON = "data/ar_provincias.json"
 
 # Marca de agua.
 WATERMARK_TEXT = "Maxi Ciccolella"

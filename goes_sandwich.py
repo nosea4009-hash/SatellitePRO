@@ -19,10 +19,12 @@ Uso especificando un encuadre geografico distinto (lon_min lon_max lat_min lat_m
 
     python goes_sandwich.py --datetime 2026-07-27T16:00 --bbox -70 -55 -45 -25
 
-Uso con una region predefinida (ver config.REGIONS: "nea", "sur_brasil", etc.):
+Uso con una region predefinida (ver config.REGIONS: "nea", "sur_brasil",
+"litoral", etc.):
 
     python goes_sandwich.py --datetime 2026-07-27T16:00 --region nea
     python goes_sandwich.py --datetime 2026-07-27T16:00 --region sur_brasil
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --region litoral
 
 Uso con una paleta de colores IR distinta (ver satellitepro/colormaps.py),
 incluyendo paletas nativas de Matplotlib como "nipy_spectral" e invirtiendo
@@ -145,6 +147,13 @@ def parse_args(argv=None) -> argparse.Namespace:
         "--no-metar",
         action="store_true",
         help="No descargar ni graficar observaciones ASOS/METAR.",
+    )
+    parser.add_argument(
+        "--no-provinces",
+        dest="show_provinces",
+        action="store_false",
+        default=True,
+        help="No dibujar los limites provinciales de Argentina.",
     )
     parser.add_argument(
         "--output",
@@ -299,6 +308,7 @@ def main(argv=None) -> int:
         channel_label=config.VARIABLE_CHANNEL_LABEL[args.variable],
         watermark_text=config.WATERMARK_TEXT,
         output_path=output_path,
+        show_provinces=args.show_provinces,
     )
 
     print(f"[SatellitePRO] Listo -> {output_path}")
