@@ -24,9 +24,12 @@ Uso con una region predefinida (ver config.REGIONS: "nea", "sur_brasil", etc.):
     python goes_sandwich.py --datetime 2026-07-27T16:00 --region nea
     python goes_sandwich.py --datetime 2026-07-27T16:00 --region sur_brasil
 
-Uso con una paleta de colores IR distinta (ver satellitepro/colormaps.py):
+Uso con una paleta de colores IR distinta (ver satellitepro/colormaps.py),
+incluyendo paletas nativas de Matplotlib como "nipy_spectral" e invirtiendo
+el orden de colores con --invert-cmap:
 
     python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_custom
+    python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap nipy_spectral --invert-cmap
 
 Uso para graficar solo el canal IR (CH13), sin el visible (mas rapido, no
 descarga CH02):
@@ -85,10 +88,20 @@ def parse_args(argv=None) -> argparse.Namespace:
         "--cmap",
         dest="cmap_name",
         default=config.DEFAULT_CMAP,
-        choices=sorted(colormaps.CMAP_LUTS.keys()),
+        choices=colormaps.CMAP_CHOICES,
         help="Paleta de colores para la temperatura de tope de nube (IR). "
-        "Los niveles de temperatura (-20 C a -90 C, de 10 en 10) son los "
-        "mismos para cualquier paleta.",
+        "Incluye paletas propias (IR_default, IR_custom) y paletas nativas "
+        "de Matplotlib (nipy_spectral). Los niveles de temperatura (-20 C a "
+        "-90 C, de 10 en 10) son los mismos para cualquier paleta.",
+    )
+    parser.add_argument(
+        "--invert-cmap",
+        dest="invert_cmap",
+        action="store_true",
+        default=config.DEFAULT_INVERT_CMAP,
+        help="Invierte el orden de colores de la paleta elegida con --cmap "
+        "(los niveles de temperatura no cambian). Util por ejemplo con "
+        "'nipy_spectral', que suele verse mejor invertida.",
     )
     parser.add_argument(
         "--variable",
@@ -207,7 +220,7 @@ def main(argv=None) -> int:
     if region_name is not None and args.bbox is None:
         print(f"[SatellitePRO] Region: {region_name}")
     print(f"[SatellitePRO] Encuadre: lon[{lon_min}, {lon_max}]  lat[{lat_min}, {lat_max}]")
-    print(f"[SatellitePRO] Paleta IR: {args.cmap_name}")
+    print(f"[SatellitePRO] Paleta IR: {args.cmap_name}{' (invertida)' if args.invert_cmap else ''}")
 
     print("[SatellitePRO] Descargando banda infrarroja (CH13)...")
     ir_file = goes_data.download_band(
@@ -220,7 +233,14 @@ def main(argv=None) -> int:
     if args.variable == "IR":
         print("[SatellitePRO] Generando producto IR (solo CH13)...")
         result = sandwich.build_ir_only(
-            ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max, cmap_name=args.cmap_name
+            ds_ir,
+            proj_params,
+            lon_min,
+            lon_max,
+            lat_min,
+            lat_max,
+            cmap_name=args.cmap_name,
+            invert_cmap=args.invert_cmap,
         )
     else:
         print("[SatellitePRO] Descargando banda visible (CH02)...")
@@ -232,7 +252,15 @@ def main(argv=None) -> int:
 
         print("[SatellitePRO] Generando composicion sandwich (HSV blend CH02+CH13)...")
         result = sandwich.build_sandwich(
-            ds_vis, ds_ir, proj_params, lon_min, lon_max, lat_min, lat_max, cmap_name=args.cmap_name
+            ds_vis,
+            ds_ir,
+            proj_params,
+            lon_min,
+            lon_max,
+            lat_min,
+            lat_max,
+            cmap_name=args.cmap_name,
+            invert_cmap=args.invert_cmap,
         )
 
     metar_obs = []
@@ -249,10 +277,11 @@ def main(argv=None) -> int:
 
     region_suffix = f"_{region_name}" if (region_name is not None and args.bbox is None) else ""
     cmap_suffix = f"_{args.cmap_name}" if args.cmap_name != config.DEFAULT_CMAP else ""
+    invert_suffix = "_inv" if args.invert_cmap else ""
     variable_prefix = "sandwich" if args.variable == "sandwich" else "ir"
     output_path = args.output or os.path.join(
         config.OUTPUT_DIR,
-        f"{variable_prefix}_{args.satellite}{region_suffix}{cmap_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
+        f"{variable_prefix}_{args.satellite}{region_suffix}{cmap_suffix}{invert_suffix}_{ir_file.scan_start.strftime('%Y%m%dT%H%M')}Z.png",
     )
 
     print("[SatellitePRO] Renderizando figura final...")

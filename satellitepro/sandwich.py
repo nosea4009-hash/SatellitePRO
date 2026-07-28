@@ -33,6 +33,7 @@ class SandwichResult:
     proj_params: dict
     cmap_name: str = DEFAULT_CMAP_NAME  # paleta de temperatura usada para colorear el IR
     variable: str = "sandwich"  # "sandwich" (CH02+CH13) o "IR" (solo CH13)
+    invert_cmap: bool = False  # si la paleta se aplico invertida
 
 
 def _geos_crs(proj_params: dict) -> CRS:
@@ -121,13 +122,17 @@ def build_sandwich(
     ir_temp_cold_c: float = TEMP_COLD_C,
     vis_gamma: float = 0.85,
     cmap_name: str = DEFAULT_CMAP_NAME,
+    invert_cmap: bool = False,
 ) -> SandwichResult:
     """Genera la imagen sandwich recortada al bbox solicitado.
 
     - ``ds_vis``: dataset abierto de CH02 (variable ``CMI``, reflectancia).
     - ``ds_ir``:  dataset abierto de CH13 (variable ``CMI``, Kelvin).
     - ``cmap_name``: paleta de temperatura de tope de nube a usar para
-      colorear el IR (ver ``satellitepro.colormaps.CMAP_LUTS``).
+      colorear el IR (ver ``satellitepro.colormaps.CMAP_LUTS`` /
+      ``CMAP_MPL_NAMES``).
+    - ``invert_cmap``: invierte el orden de colores de la paleta elegida
+      (los niveles de temperatura no cambian).
     - El recorte se hace en el espacio nativo geoestacionario (x/y en
       radianes) para evitar reproyecciones costosas de la grilla completa.
     """
@@ -163,7 +168,7 @@ def build_sandwich(
 
     # --- Capa de color (Hue/Sat) desde el IR ---
     ir_c = ir_k - 273.15
-    cmap, vmin, vmax, _ticks = build_ir_colormap(cmap_name=cmap_name)
+    cmap, vmin, vmax, _ticks = build_ir_colormap(cmap_name=cmap_name, invert=invert_cmap)
     norm = np.clip((ir_c - vmin) / (vmax - vmin), 0.0, 1.0)
     ir_rgb = cmap(norm)[..., :3]
 
@@ -192,6 +197,7 @@ def build_sandwich(
         proj_params=proj_params,
         cmap_name=cmap_name,
         variable="sandwich",
+        invert_cmap=invert_cmap,
     )
 
 
@@ -203,6 +209,7 @@ def build_ir_only(
     lat_min: float,
     lat_max: float,
     cmap_name: str = DEFAULT_CMAP_NAME,
+    invert_cmap: bool = False,
 ) -> SandwichResult:
     """Genera el producto de solo temperatura de tope de nube (canal IR
     CH13), sin combinar con el visible.
@@ -228,7 +235,7 @@ def build_ir_only(
         lat2d = np.where(invalid, lat_min - 10.0, lat2d)
 
     ir_c = ir_k - 273.15
-    cmap, vmin, vmax, _ticks = build_ir_colormap(cmap_name=cmap_name)
+    cmap, vmin, vmax, _ticks = build_ir_colormap(cmap_name=cmap_name, invert=invert_cmap)
     norm = np.clip((ir_c - vmin) / (vmax - vmin), 0.0, 1.0)
     rgb_final = np.clip(cmap(norm)[..., :3], 0.0, 1.0)
 
@@ -242,4 +249,5 @@ def build_ir_only(
         proj_params=proj_params,
         cmap_name=cmap_name,
         variable="IR",
+        invert_cmap=invert_cmap,
     )

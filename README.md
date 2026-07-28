@@ -127,6 +127,7 @@ nube (IR) con `--cmap` (ver seccion [Paletas de color](#paletas-de-color-ch13--i
 ```bash
 python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_default
 python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap IR_custom
+python goes_sandwich.py --datetime 2026-07-27T16:00 --cmap nipy_spectral --invert-cmap
 ```
 
 Graficar **solo el canal IR** (CH13), sin combinarlo con el visible, con
@@ -212,15 +213,31 @@ igual que en el estilo de referencia.
 
 Paletas disponibles (definidas en `satellitepro/colormaps.py` -> `CMAP_LUTS`):
 
-| Nombre        | Descripcion                                                              |
-|---------------|---------------------------------------------------------------------------|
-| `IR_default`  | Paleta original: grises -> cian/azul -> verde/amarillo -> rojo -> magenta/violeta oscuro. |
-| `IR_custom`   | Paleta alternativa: grises -> rosa palido -> naranjas/rojos -> amarillo/verde -> turquesas/celestes -> violeta -> rosa palido. |
+| Nombre          | Descripcion                                                              |
+|-----------------|---------------------------------------------------------------------------|
+| `IR_default`    | Paleta propia (original): grises -> cian/azul -> verde/amarillo -> rojo -> magenta/violeta oscuro. |
+| `IR_custom`     | Paleta propia alternativa: grises -> rosa palido -> naranjas/rojos -> amarillo/verde -> turquesas/celestes -> violeta -> rosa palido. |
+| `nipy_spectral` | Paleta nativa de Matplotlib (arcoiris extendido). Se ve especialmente bien con `--invert-cmap`. |
 
-Para agregar una paleta propia, alcanza con sumar una entrada al diccionario
+### Invertir una paleta (`--invert-cmap`)
+
+Cualquier paleta (propia o de Matplotlib) puede invertirse con
+`--invert-cmap`: se invierte el orden de colores, pero **los niveles de
+temperatura no cambian** (siguen siendo -20 °C a -90 °C, de 10 en 10).
+
+```bash
+python goes_sandwich.py --cmap nipy_spectral --invert-cmap
+```
+
+### Agregar una paleta propia
+
+Para agregar una LUT propia, alcanza con sumar una entrada al diccionario
 `CMAP_LUTS` en `satellitepro/colormaps.py` con el mismo formato de LUT
 (17 pares `[byte, [r, g, b, a]]`); aparecera automaticamente como opcion de
-`--cmap`.
+`--cmap`. Para agregar otra paleta nativa de Matplotlib (ver la [lista
+completa de colormaps de
+Matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html)),
+alcanza con sumarla al diccionario `CMAP_MPL_NAMES`.
 
 ## Fuentes de datos
 

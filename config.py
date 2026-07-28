@@ -13,9 +13,11 @@ BAND_VISIBLE = 2
 BAND_IR = 13
 
 # Paleta de temperatura de tope de nube (CH13/IR) usada por defecto.
-# Ver satellitepro/colormaps.py -> CMAP_LUTS para las paletas disponibles
-# ("IR_default", "IR_custom"), seleccionables con --cmap.
+# Ver satellitepro/colormaps.py -> CMAP_CHOICES para las paletas disponibles
+# ("IR_default", "IR_custom", "nipy_spectral"), seleccionables con --cmap.
+# Cualquier paleta puede invertirse con --invert-cmap.
 DEFAULT_CMAP = "IR_default"
+DEFAULT_INVERT_CMAP = False
 
 # Variable/producto a graficar, seleccionable con --variable:
 #   "sandwich" -> blend CH02 (visible) + CH13 (IR), el producto original.
