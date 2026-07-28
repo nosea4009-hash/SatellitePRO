@@ -47,10 +47,13 @@ SatellitePRO/
 ├── satellitepro/
 │   ├── __init__.py
 │   ├── goes_data.py          # Descarga GOES-R desde AWS S3
-│   ├── colormaps.py          # Colormap de temperatura de tope de nube (CH13)
+│   ├── colormaps.py          # Colormaps de temperatura de tope de nube (CH13)
 │   ├── sandwich.py           # Recorte geografico + blend HSV sandwich
 │   ├── metar_data.py         # Descarga de observaciones ASOS/METAR (IEM)
-│   └── plotting.py           # Figura final (mapa, colorbar, titulo, watermark)
+│   ├── provinces.py          # Limites provinciales de Argentina (GeoJSON)
+│   ├── plotting.py           # Figura final (mapa, colorbar, titulo, watermark)
+│   └── data/
+│       └── ar_provincias.json  # Limites provinciales (fuente: simplemaps.com)
 ├── cache/                     # NetCDF descargados (no se versiona el contenido)
 └── output/                    # PNG generados (no se versiona el contenido)
 ```
@@ -115,6 +118,10 @@ python goes_sandwich.py --datetime 2026-07-27T16:00 --region nea
 # Sur de Brasil (Rio Grande do Sul, Santa Catarina, Parana) + porcion
 # limitrofe del NEA argentino
 python goes_sandwich.py --datetime 2026-07-27T16:00 --region sur_brasil
+
+# Litoral: Entre Rios, Santa Fe, norte de Buenos Aires, oeste de Uruguay
+# y extremo este de Cordoba
+python goes_sandwich.py --datetime 2026-07-27T16:00 --region litoral
 ```
 
 Cada region predefinida ademas selecciona automaticamente redes ASOS/METAR
@@ -160,6 +167,14 @@ python goes_sandwich.py --metar-networks AR__ASOS BR__ASOS UY__ASOS
 python goes_sandwich.py --no-metar
 ```
 
+El mapa incluye por defecto los **limites provinciales de Argentina**
+(fuente: simplemaps.com, ver `satellitepro/data/ar_provincias.json`), como
+lineas blancas finas dentro del pais. Para desactivarlos:
+
+```bash
+python goes_sandwich.py --no-provinces
+```
+
 Ver todas las opciones:
 
 ```bash
@@ -185,6 +200,7 @@ para usar con `--region <nombre>`:
 | `default`     | Argentina + paises limitrofes (mismo encuadre que sin `--region`) |
 | `nea`         | Nordeste Argentino: Misiones, Corrientes, Formosa, Chaco           |
 | `sur_brasil`  | Sur de Brasil (Rio Grande do Sul, Santa Catarina, Parana) + porcion limitrofe del NEA argentino |
+| `litoral`     | Litoral argentino: Entre Rios, Santa Fe, norte de Buenos Aires, oeste de Uruguay y extremo este de Cordoba |
 
 Para agregar una region propia, solo hay que sumar una entrada a `REGIONS`
 (y opcionalmente a `REGION_METAR_NETWORKS`) con el formato
@@ -239,11 +255,21 @@ completa de colormaps de
 Matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html)),
 alcanza con sumarla al diccionario `CMAP_MPL_NAMES`.
 
+## Limites provinciales de Argentina
+
+El archivo `satellitepro/data/ar_provincias.json` es un GeoJSON con las 24
+provincias argentinas (fuente: simplemaps.com), usado por
+`satellitepro/provinces.py` para dibujar las fronteras interprovinciales
+como lineas blancas finas sobre el mapa (activado por defecto, desactivable
+con `--no-provinces`). Estos limites se dibujan ademas de las fronteras
+internacionales y costas que ya provee Cartopy.
+
 ## Fuentes de datos
 
 - **GOES-R ABI (CH02 / CH13):** [NOAA GOES on AWS](https://registry.opendata.aws/noaa-goes/)
   (bucket publico `noaa-goes19`, producto `ABI-L2-CMIPF`).
 - **ASOS/METAR:** [Iowa Environmental Mesonet (IEM)](https://mesonet.agron.iastate.edu/request/download.phtml).
+- **Limites provinciales de Argentina:** [simplemaps.com](https://simplemaps.com/).
 
 ## Limitaciones conocidas
 

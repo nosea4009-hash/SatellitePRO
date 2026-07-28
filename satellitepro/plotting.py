@@ -20,6 +20,7 @@ from matplotlib.colors import Normalize
 
 from .colormaps import build_ir_colormap
 from .metar_data import MetarObs
+from .provinces import load_province_boundaries
 from .sandwich import SandwichResult
 
 # ---------------------------------------------------------------------------
@@ -157,6 +158,8 @@ def plot_sandwich(
     output_path: str = "output/sandwich.png",
     figsize=(11, 11),
     dpi: int = 150,
+    show_provinces: bool = True,
+    provinces_geojson_path: Optional[str] = None,
 ):
     """Renderiza la figura final y la guarda en ``output_path``."""
     import zoneinfo
@@ -179,6 +182,22 @@ def plot_sandwich(
     ax.add_feature(cfeature.STATES.with_scale("50m"), edgecolor="white", linewidth=0.5, zorder=3)
     ax.add_feature(cfeature.COASTLINE.with_scale("50m"), edgecolor="cyan", linewidth=0.6, zorder=3)
     ax.add_feature(cfeature.LAKES.with_scale("50m"), edgecolor="cyan", facecolor="none", linewidth=0.5, zorder=3)
+
+    # --- Limites provinciales de Argentina (GeoJSON propio, simplemaps.com) ---
+    # Se dibujan aparte de cfeature.STATES (que solo cubre EE.UU./Canada) para
+    # tener fronteras interprovinciales precisas dentro de Argentina.
+    if show_provinces:
+        for ring in load_province_boundaries(provinces_geojson_path):
+            lons = [pt[0] for pt in ring]
+            lats = [pt[1] for pt in ring]
+            ax.plot(
+                lons,
+                lats,
+                color="white",
+                linewidth=0.5,
+                transform=proj_map,
+                zorder=3,
+            )
 
     if metar_obs:
         for obs in metar_obs:
